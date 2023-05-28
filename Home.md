@@ -245,3 +245,110 @@ int main() {
 
     return 0;
 }
+
+
+
+5. Queues operation on enqueue,dequeue,operation
+
+
+
+#include <stdio.h>
+#include <stdlib.h>
+
+struct Queue {
+    int* items;
+    int front;
+    int rear;
+    int size;
+};
+
+void enqueue(struct Queue* queue, int item, FILE* enqueue_log_file) {
+    queue->rear = (queue->rear + 1) % queue->size;
+    queue->items[queue->rear] = item;
+    fprintf(enqueue_log_file, "Enqueued %d into the queue.\n", item);
+}
+
+int dequeue(struct Queue* queue, FILE* dequeue_log_file) {
+    int item = queue->items[queue->front];
+    queue->front = (queue->front + 1) % queue->size;
+    fprintf(dequeue_log_file, "Dequeued %d from the queue.\n", item);
+    return item;
+}
+
+void performOperation(struct Queue* queue, char operation, FILE* operation_log_file) {
+    int operand1, operand2, result;
+    operand1 = dequeue(queue, operation_log_file);
+    operand2 = dequeue(queue, operation_log_file);
+    switch (operation) {
+        case '+':
+            result = operand1 + operand2;
+            break;
+        case '-':
+            result = operand1 - operand2;
+            break;
+        case '*':
+            result = operand1 * operand2;
+            break;
+        case '/':
+            result = operand1 / operand2;
+            break;
+        default:
+            printf("Invalid operation. Skipping...\n");
+            return;
+    }
+    enqueue(queue, result, operation_log_file);
+    fprintf(operation_log_file, "Performed operation: %d %c %d = %d\n", operand1, operation, operand2, result);
+}
+
+int main() {
+    FILE* random_file = fopen("random.txt", "r");
+    FILE* enqueue_log_file = fopen("enqueue.txt", "w");
+    FILE* dequeue_log_file = fopen("dequeue.txt", "w");
+    FILE* operation_log_file = fopen("operation.txt", "w");
+
+    if (random_file == NULL || enqueue_log_file == NULL || dequeue_log_file == NULL || operation_log_file == NULL) {
+        printf("Error opening files!\n");
+        exit(1);
+    }
+
+    struct Queue queue;
+    queue.front = 0;
+    queue.rear = -1;
+    queue.size = 0;
+    queue.items = NULL;
+
+    int number;
+    int count = 0;
+    while (fscanf(random_file, "%d", &number) == 1) {
+        if (count == 0) {
+            queue.size = 1;
+            queue.items = (int*)malloc(sizeof(int) * queue.size);
+        } else if (count == queue.size) {
+            queue.size *= 2;
+            queue.items = (int*)realloc(queue.items, sizeof(int) * queue.size);
+        }
+        enqueue(&queue, number, enqueue_log_file);
+        fprintf(operation_log_file, "Enqueued %d into the queue.\n", number);
+        count++;
+    }
+
+    performOperation(&queue, '+', operation_log_file);
+    performOperation(&queue, '-', operation_log_file);
+    performOperation(&queue, '*', operation_log_file);
+    performOperation(&queue, '/', operation_log_file);
+
+    int num_elements = count;
+    while (num_elements > 1) {
+        int item = dequeue(&queue, dequeue_log_file);
+        fprintf(operation_log_file, "Dequeued %d from the queue.\n", item);
+        num_elements--;
+    }
+
+    fclose(random_file);
+    fclose(enqueue_log_file);
+    fclose(dequeue_log_file);
+    fclose(operation_log_file);
+    free(queue.items);
+
+    return 0;
+}
